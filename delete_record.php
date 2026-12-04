@@ -1,6 +1,6 @@
 <?php
 require __DIR__ . '/app/bootstrap.php';
-require_login();
+require_admin();
 require_post();
 
 $recordId = isset($_POST['id']) ? (int)$_POST['id'] : 0;

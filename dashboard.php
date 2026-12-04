@@ -131,7 +131,7 @@ $(document).ready(function () {
     </thead>
     <tbody>
 <?php
-$result = $pdo->query("SELECT * FROM records ORDER BY id ASC");
+$result = $pdo->query("SELECT * FROM records WHERE is_deleted = 0 ORDER BY id ASC");
 
 $index = 0;
 
@@ -420,7 +420,7 @@ function confirmDelete() {
             <span class="input-group-text">Record to delete</span>
             <select class="form-control" name="id">
               <?php
-              $r = $pdo->query("SELECT id, first_name, last_name FROM records ORDER BY id ASC");
+              $r = $pdo->query("SELECT id, first_name, last_name FROM records WHERE is_deleted = 0 ORDER BY id ASC");
               foreach ($r as $rec) {
                 $rid = (int)$rec['id'];
                 $label = $rid . " - " . $rec['first_name'] . " " . $rec['last_name'];
