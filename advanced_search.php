@@ -7,7 +7,7 @@
 require __DIR__ . '/app/bootstrap.php';
 
 // Access Control
-require_login();
+require_admin();
 
 // 1. Initialize Filtering logic
 $conditions = [];
@@ -36,6 +36,9 @@ $fileNo     = trim($_GET['file_no'] ?? '');
 $nationalId = trim($_GET['national_id'] ?? '');
 $department  = trim($_GET['department'] ?? '');
 $category    = trim($_GET['category'] ?? '');
+
+// Never list soft-deleted records
+$conditions[] = "is_deleted = 0";
 
 // 3. Map inputs to database columns
 addSearchCondition($conditions, $params, 'first_name',  $firstName,  true);

@@ -66,6 +66,7 @@ if (isset($_GET['error'])) {
                     <?php endif; ?>
 
                     <form action="login.php" method="POST">
+                        <?= csrf_field() ?>
                         <div class="form-group mb-4">
                             <label for="username" class="font-weight-bold">Username</label>
                             <div class="input-group">

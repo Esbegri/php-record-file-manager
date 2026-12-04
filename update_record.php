@@ -31,6 +31,12 @@ $department   = mb_strtoupper(trim($_POST['department'] ?? ''));
 $category     = mb_strtoupper(trim($_POST['category'] ?? ''));
 $notes        = trim($_POST['notes'] ?? '');
 
+// file_no is required and unique; never overwrite it with an empty value
+if ($fileNo === '') {
+    header('Location: dashboard.php?error=missing_file_no');
+    exit;
+}
+
 $changedBy    = $_SESSION['user'] ?? 'system';
 date_default_timezone_set('Europe/Istanbul');
 $changedAt    = date('Y-m-d H:i:s');

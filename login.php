@@ -12,6 +12,9 @@ if (!empty($_SESSION['user'])) {
     exit;
 }
 
+// Reject cross-site login attempts (CSRF)
+csrf_verify();
+
 // Read and sanitize inputs
 $username = isset($_POST['username']) ? trim($_POST['username']) : '';
 $password = isset($_POST['password']) ? (string)$_POST['password'] : '';
