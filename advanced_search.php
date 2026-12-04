@@ -61,8 +61,22 @@ try {
     $stmt->execute($params);
     $results = $stmt->fetchAll();
 } catch (PDOException $e) {
-    die("Search error: " . $e->getMessage());
+    // Do not expose database details to the browser
+    die("Search error: could not run the search.");
 }
+
+$isSearch = $firstName !== '' || $lastName !== '' || $gender !== '' || $fileNo !== ''
+         || $nationalId !== '' || $department !== '' || $category !== '';
+
+function e($value): string {
+    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+}
+
+function selected(string $current, string $option): string {
+    return $current === $option ? ' selected' : '';
+}
+
+$categories = ['NORMAL' => 'Normal', 'EX_ENTRY' => 'Ex Entry', 'LEGAL_CASE' => 'Legal Case', 'FETUS' => 'Fetus'];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -78,9 +92,59 @@ try {
 <body class="p-4">
     <div class="container-fluid">
         <div class="d-flex justify-content-between align-items-center mb-4">
-            <h2>Search Results (<?= count($results) ?>)</h2>
+            <h2>Advanced Search</h2>
             <a href="dashboard.php" class="btn btn-secondary btn-sm">Back to Dashboard</a>
         </div>
+
+        <form method="GET" action="advanced_search.php" class="card card-body mb-4">
+            <div class="form-row">
+                <div class="form-group col-md-3">
+                    <label for="first_name">First name</label>
+                    <input type="text" class="form-control" id="first_name" name="first_name" value="<?= e($firstName) ?>" placeholder="Contains...">
+                </div>
+                <div class="form-group col-md-3">
+                    <label for="last_name">Last name</label>
+                    <input type="text" class="form-control" id="last_name" name="last_name" value="<?= e($lastName) ?>" placeholder="Contains...">
+                </div>
+                <div class="form-group col-md-3">
+                    <label for="file_no">File No</label>
+                    <input type="text" class="form-control" id="file_no" name="file_no" value="<?= e($fileNo) ?>" placeholder="Exact match">
+                </div>
+                <div class="form-group col-md-3">
+                    <label for="national_id">National ID</label>
+                    <input type="text" class="form-control" id="national_id" name="national_id" value="<?= e($nationalId) ?>" placeholder="Exact match">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group col-md-3">
+                    <label for="department">Department</label>
+                    <input type="text" class="form-control" id="department" name="department" value="<?= e($department) ?>" placeholder="Exact match">
+                </div>
+                <div class="form-group col-md-3">
+                    <label for="gender">Gender</label>
+                    <select class="form-control" id="gender" name="gender">
+                        <option value="">Any</option>
+                        <option value="M"<?= selected($gender, 'M') ?>>Male</option>
+                        <option value="F"<?= selected($gender, 'F') ?>>Female</option>
+                    </select>
+                </div>
+                <div class="form-group col-md-3">
+                    <label for="category">Category</label>
+                    <select class="form-control" id="category" name="category">
+                        <option value="">Any</option>
+                        <?php foreach ($categories as $value => $label): ?>
+                            <option value="<?= e($value) ?>"<?= selected($category, $value) ?>><?= e($label) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="form-group col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary mr-2">Search</button>
+                    <a href="advanced_search.php" class="btn btn-outline-secondary">Clear</a>
+                </div>
+            </div>
+        </form>
+
+        <h5 class="mb-3"><?= $isSearch ? 'Search results' : 'All records' ?> (<?= count($results) ?>)</h5>
 
         <div class="table-responsive">
             <table class="table table-bordered table-hover table-sm">
