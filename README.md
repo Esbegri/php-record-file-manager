@@ -49,7 +49,16 @@ A lightweight PHP + MySQL record management system with:
    - Import `schema.sql`
    - This creates database: `belge`
 
-4. Create an admin user
+4. Configure the database connection:
+   - Copy `config/config.example.php` to `config/config.php`
+     ```powershell
+     Copy-Item config\config.example.php config\config.php
+     ```
+   - Edit `config/config.php` and set your MySQL `host`, `name`, `user` and `pass`
+     (XAMPP default: user `root`, empty password).
+   - `config/config.php` is in `.gitignore`, so your credentials stay local.
+
+5. Create an admin user
    - Generate a password hash:
      - Create `make_hash.php` with:
        ```php
@@ -63,7 +72,7 @@ A lightweight PHP + MySQL record management system with:
      VALUES ('admin', '<PASTE_HASH_HERE>', '1');
      ```
 
-5. Run the app:
+6. Run the app:
    - Login page:
      `http://localhost/kayit/login_form.php`
 
@@ -85,6 +94,8 @@ A lightweight PHP + MySQL record management system with:
 - Passwords are stored as hashes only.
 - Session does not store passwords.
 - Uploaded files are stored outside direct public linking and served via PHP with authorization checks.
+- All pages share `app/bootstrap.php` (session, PDO connection, auth guard).
+- POST forms carry a CSRF token (`csrf_field()`), verified by every POST handler.
 
 ## License
 MIT (optional)

@@ -1,13 +1,7 @@
 <?php
 require __DIR__ . '/app/bootstrap.php';
 require_login();
-session_start();
-require_once 'unauthorized.php';
-
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    die('Invalid request method.');
-}
+require_post();
 
 $recordId = isset($_POST['id']) ? (int)$_POST['id'] : 0;
 if ($recordId <= 0) {
@@ -15,15 +9,8 @@ if ($recordId <= 0) {
     die('Invalid record ID.');
 }
 
-$conn = new mysqli('localhost', 'root', '', 'belge');
-$conn->set_charset('utf8');
-
-if ($conn->connect_error) {
-    die('Database connection failed.');
-}
-
 // Restore: remove cancellation flags
-$stmt = $conn->prepare("
+$stmt = $pdo->prepare("
     UPDATE records
     SET
         cancelled = 0,
@@ -32,11 +19,11 @@ $stmt = $conn->prepare("
         cancelled_by = NULL
     WHERE id = ?
 ");
-$stmt->bind_param('i', $recordId);
-
-$ok = $stmt->execute();
-$stmt->close();
-$conn->close();
+try {
+    $ok = $stmt->execute([$recordId]);
+} catch (PDOException $e) {
+    $ok = false;
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">

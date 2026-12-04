@@ -1,5 +1,6 @@
 <?php
-session_start();
+require __DIR__ . '/app/bootstrap.php';
+require_post();
 
 // Read inputs
 $username = isset($_POST['username']) ? trim($_POST['username']) : '';
@@ -11,45 +12,22 @@ if ($username === '' || $password === '') {
     exit;
 }
 
-// DB
-$conn = new mysqli('localhost', 'root', '', 'belge');
-$conn->set_charset('utf8');
+// Fetch user
+$stmt = $pdo->prepare('SELECT id, password_hash, role FROM users WHERE username = ? LIMIT 1');
+$stmt->execute([$username]);
+$user = $stmt->fetch();
 
-if ($conn->connect_error) {
-    // Don't expose connection details
-    header('Location: login_form.php?error=1');
+if ($user && password_verify($password, $user['password_hash'])) {
+    // Regenerate session ID to prevent fixation
+    session_regenerate_id(true);
+
+    $_SESSION['user_id'] = (int)$user['id'];
+    $_SESSION['user'] = $username;
+    $_SESSION['role'] = (int)$user['role'];
+
+    header('Location: dashboard.php');
     exit;
 }
-
-// Fetch user
-$stmt = $conn->prepare('SELECT password_hash, role FROM users WHERE username = ? LIMIT 1');
-$stmt->bind_param('s', $username);
-$stmt->execute();
-$stmt->store_result();
-
-if ($stmt->num_rows === 1) {
-    $stmt->bind_result($passwordHash, $role);
-    $stmt->fetch();
-
-    // Verify password
-    if (password_verify($password, $passwordHash)) {
-        // Session standard
-        $_SESSION['user'] = $username;
-        $_SESSION['role'] = (string)$role;
-
-        // Optional: regenerate session ID to prevent fixation
-        session_regenerate_id(true);
-
-        $stmt->close();
-        $conn->close();
-
-        header('Location: dashboard.php');
-        exit;
-    }
-}
-
-$stmt->close();
-$conn->close();
 
 // Generic error (do not reveal whether username exists)
 header('Location: login_form.php?error=1');

@@ -1,33 +1,18 @@
 <?php
 require __DIR__ . '/app/bootstrap.php';
 require_login();
-session_start();
-
-if (!isset($_SESSION['user'])) {
-    header("Location: login.php");
-    exit;
-}
-
-$conn = new mysqli('localhost','root','','belge');
-$conn->set_charset("utf8mb4");
-if ($conn->connect_error) {
-    die("DB connection failed.");
-}
 
 $conditions = [];
 $params = [];
-$types = "";
 
-function addCondition(&$conditions, &$params, &$types, $field, $value, $like=false) {
+function addCondition(array &$conditions, array &$params, string $field, $value, bool $like = false): void {
     if ($value !== '' && $value !== null) {
         if ($like) {
             $conditions[] = "$field LIKE ?";
             $params[] = "%$value%";
-            $types .= "s";
         } else {
             $conditions[] = "$field = ?";
             $params[] = $value;
-            $types .= "s";
         }
     }
 }
@@ -49,58 +34,37 @@ $dod_to      = trim($_GET['dod_to'] ?? '');
 // Default: Do not show deleted records
 $conditions[] = "is_deleted = 0";
 
-addCondition($conditions, $params, $types, "first_name", $first_name, true);
-addCondition($conditions, $params, $types, "last_name", $last_name, true);
-addCondition($conditions, $params, $types, "file_no", $file_no, true);
-addCondition($conditions, $params, $types, "national_id", $national_id, true);
-addCondition($conditions, $params, $types, "department", $department, true);
-addCondition($conditions, $params, $types, "category", $category, false);
-
-if ($gender !== '') {
-    $conditions[] = "gender = ?";
-    $params[] = $gender;
-    $types .= "s";
-}
-
-if ($has_file !== '') {
-    $conditions[] = "has_file = ?";
-    $params[] = $has_file;
-    $types .= "s";
-}
-
-if ($cancelled !== '') {
-    $conditions[] = "cancelled = ?";
-    $params[] = $cancelled;
-    $types .= "s";
-}
+addCondition($conditions, $params, "first_name", $first_name, true);
+addCondition($conditions, $params, "last_name", $last_name, true);
+addCondition($conditions, $params, "file_no", $file_no, true);
+addCondition($conditions, $params, "national_id", $national_id, true);
+addCondition($conditions, $params, "department", $department, true);
+addCondition($conditions, $params, "category", $category, false);
+addCondition($conditions, $params, "gender", $gender, false);
+addCondition($conditions, $params, "has_file", $has_file, false);
+addCondition($conditions, $params, "cancelled", $cancelled, false);
 
 // Date ranges
 if ($dob_from !== '' && $dob_to !== '') {
     $conditions[] = "date_of_birth BETWEEN ? AND ?";
     $params[] = $dob_from; $params[] = $dob_to;
-    $types .= "ss";
 } elseif ($dob_from !== '') {
     $conditions[] = "date_of_birth >= ?";
     $params[] = $dob_from;
-    $types .= "s";
 } elseif ($dob_to !== '') {
     $conditions[] = "date_of_birth <= ?";
     $params[] = $dob_to;
-    $types .= "s";
 }
 
 if ($dod_from !== '' && $dod_to !== '') {
     $conditions[] = "date_of_death BETWEEN ? AND ?";
     $params[] = $dod_from; $params[] = $dod_to;
-    $types .= "ss";
 } elseif ($dod_from !== '') {
     $conditions[] = "date_of_death >= ?";
     $params[] = $dod_from;
-    $types .= "s";
 } elseif ($dod_to !== '') {
     $conditions[] = "date_of_death <= ?";
     $params[] = $dod_to;
-    $types .= "s";
 }
 
 $sql = "SELECT
@@ -115,12 +79,9 @@ if ($conditions) {
 
 $sql .= " ORDER BY id DESC LIMIT 500";
 
-$stmt = $conn->prepare($sql);
-if ($params) {
-    $stmt->bind_param($types, ...$params);
-}
-$stmt->execute();
-$result = $stmt->get_result();
+$stmt = $pdo->prepare($sql);
+$stmt->execute($params);
+$rows = $stmt->fetchAll();
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -149,7 +110,6 @@ tr.cancelled { background-color: #ffb3a7 !important; color: #111; }
   </div>
 
   <form method="GET" class="mb-3">
-  <?= csrf_field() ?>
     <div class="form-row">
       <div class="col">
         <input type="text" class="form-control" name="first_name" placeholder="First name" value="<?= htmlspecialchars($first_name) ?>">
@@ -241,7 +201,7 @@ tr.cancelled { background-color: #ffb3a7 !important; color: #111; }
       </tr>
     </thead>
     <tbody>
-<?php while($row = $result->fetch_assoc()):
+<?php foreach ($rows as $row):
     $rowClass = $row['cancelled'] ? 'cancelled' : ($row['has_file'] ? 'has-file' : '');
     $tooltip = $row['cancel_reason'] ?? '';
 ?>
@@ -261,7 +221,7 @@ tr.cancelled { background-color: #ffb3a7 !important; color: #111; }
   <td><?= $row['has_file'] ? 'Yes' : 'No' ?></td>
   <td><?= $row['cancelled'] ? 'Cancelled' : 'Active' ?></td>
 </tr>
-<?php endwhile; ?>
+<?php endforeach; ?>
     </tbody>
   </table>
 

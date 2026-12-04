@@ -1,8 +1,8 @@
 <?php
-session_start();
+require __DIR__ . '/app/bootstrap.php';
 
 // If already logged in, go to dashboard
-if (isset($_SESSION['user'], $_SESSION['role'])) {
+if (!empty($_SESSION['user_id'])) {
     header('Location: dashboard.php');
     exit;
 }
@@ -39,7 +39,7 @@ $showError = isset($_GET['error']) && $_GET['error'] === '1';
       <img src="./gazilogo.png" alt="Logo" class="brandlogo">
 
       <form action="login.php" method="post" autocomplete="off" class="mt-3">
-	  <?= csrf_field() ?>
+        <?= csrf_field() ?>
 
         <div class="form-group">
           <label for="username"><strong>Username</strong></label>

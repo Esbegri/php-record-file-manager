@@ -1,8 +1,7 @@
 <?php
 require __DIR__ . '/app/bootstrap.php';
 require_login();
-session_start();
-require_once 'unauthorized.php';
+require_post();
 
 // Input validation
 $recordId = isset($_POST['id']) ? (int)$_POST['id'] : 0;
@@ -16,20 +15,10 @@ if ($recordId <= 0 || $cancelReasonRaw === '') {
 
 date_default_timezone_set('Europe/Istanbul');
 $cancelledAt = date('Y-m-d H:i:s');
-$cancelledBy = $_SESSION['user'] ?? 'system';
-
-// Database connection
-$conn = new mysqli('localhost', 'root', '', 'belge');
-$conn->set_charset('utf8');
-
-if ($conn->connect_error) {
-    echo "<div class='alert alert-danger text-center'>Database connection failed.</div>";
-    header('refresh:2; url=dashboard.php');
-    exit;
-}
+$cancelledBy = current_username() ?: 'system';
 
 // Secure update with prepared statement
-$stmt = $conn->prepare("
+$stmt = $pdo->prepare("
     UPDATE records
     SET
         cancelled = 1,
@@ -39,11 +28,11 @@ $stmt = $conn->prepare("
     WHERE id = ?
 ");
 
-$stmt->bind_param('sssi', $cancelReasonRaw, $cancelledAt, $cancelledBy, $recordId);
-$ok = $stmt->execute();
-
-$stmt->close();
-$conn->close();
+try {
+    $ok = $stmt->execute([$cancelReasonRaw, $cancelledAt, $cancelledBy, $recordId]);
+} catch (PDOException $e) {
+    $ok = false;
+}
 
 // Safe output
 $cancelReasonSafe = htmlspecialchars($cancelReasonRaw, ENT_QUOTES, 'UTF-8');

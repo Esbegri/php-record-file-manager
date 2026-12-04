@@ -1,8 +1,7 @@
 <?php
 require __DIR__ . '/app/bootstrap.php';
 require_login();
-session_start();
-require_once 'unauthorized.php';
+require_post();
 
 // Validate ID
 $recordId = isset($_POST['id']) ? (int)$_POST['id'] : 0;
@@ -15,8 +14,8 @@ $nationalId   = isset($_POST['national_id']) ? mb_strtoupper(trim($_POST['nation
 $firstName    = isset($_POST['first_name']) ? mb_strtoupper(trim($_POST['first_name'])) : '';
 $lastName     = isset($_POST['last_name']) ? mb_strtoupper(trim($_POST['last_name'])) : '';
 $gender       = isset($_POST['gender']) ? mb_strtoupper(trim($_POST['gender'])) : '';
-$dateOfBirth  = $_POST['date_of_birth'] ?? null; // YYYY-MM-DD
-$dateOfDeath  = $_POST['date_of_death'] ?? null; // YYYY-MM-DD
+$dateOfBirth  = ($_POST['date_of_birth'] ?? '') ?: null; // YYYY-MM-DD
+$dateOfDeath  = ($_POST['date_of_death'] ?? '') ?: null; // YYYY-MM-DD
 $motherName   = isset($_POST['mother_name']) ? mb_strtoupper(trim($_POST['mother_name'])) : '';
 $fatherName   = isset($_POST['father_name']) ? mb_strtoupper(trim($_POST['father_name'])) : '';
 $department   = isset($_POST['department']) ? mb_strtoupper(trim($_POST['department'])) : '';
@@ -25,18 +24,10 @@ $notes        = isset($_POST['notes']) ? trim($_POST['notes']) : '';
 
 date_default_timezone_set('Europe/Istanbul');
 $changedAt = date('Y-m-d H:i:s');
-$changedBy = $_SESSION['user'] ?? 'UNKNOWN';
-
-// Database connection
-$conn = new mysqli('localhost', 'root', '', 'belge');
-$conn->set_charset('utf8');
-
-if ($conn->connect_error) {
-    die("Database connection error.");
-}
+$changedBy = current_username() ?: 'UNKNOWN';
 
 // Update record (prepared statement)
-$stmt = $conn->prepare("
+$stmt = $pdo->prepare("
     UPDATE records
     SET
         national_id = ?,
@@ -53,8 +44,7 @@ $stmt = $conn->prepare("
     WHERE id = ?
 ");
 
-$stmt->bind_param(
-    "sssssssssssi",
+$stmt->execute([
     $nationalId,
     $firstName,
     $lastName,
@@ -66,28 +56,22 @@ $stmt->bind_param(
     $department,
     $category,
     $notes,
-    $recordId
-);
-
-$stmt->execute();
+    $recordId,
+]);
 
 $changeLogInserted = false;
 
 // If something changed, log it
-if ($stmt->affected_rows > 0) {
-    $logStmt = $conn->prepare("
+if ($stmt->rowCount() > 0) {
+    $logStmt = $pdo->prepare("
         INSERT INTO record_changes (record_id, changed_at, changed_by)
         VALUES (?, ?, ?)
     ");
-    $logStmt->bind_param("iss", $recordId, $changedAt, $changedBy);
-    $logStmt->execute();
-    $logStmt->close();
+    $logStmt->execute([$recordId, $changedAt, $changedBy]);
 
     $changeLogInserted = true;
 }
 
-$stmt->close();
-$conn->close();
 ?>
 <!DOCTYPE html>
 <html lang="en">

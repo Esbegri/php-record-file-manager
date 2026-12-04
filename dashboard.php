@@ -2,10 +2,9 @@
 require __DIR__ . '/app/bootstrap.php';
 require_login();
 // Dashboard (home page after login)
-session_start();
-require_once 'unauthorized.php';
 
-$role = $_SESSION['role'] ?? 'user'; // admin = admin
+$isAdmin = is_admin();
+$csrf = csrf_field();
 
 ?>
 <!DOCTYPE html>
@@ -76,7 +75,7 @@ $(document).ready(function () {
         <ul class="navbar-nav mr-auto">
             <li class="nav-item active ml-4">
             <?php
-            if ($role === 'admin') {
+            if ($isAdmin) {
 				echo '
 				<button type="button" class="btn btn-primary" data-toggle="modal" data-target="#modalCreateRecord">
 					<i class="fas fa-plus-circle mr-1"></i>Add New Record
@@ -100,8 +99,8 @@ $(document).ready(function () {
             </li>
         </ul>
 
-        <form action="logout.php" class="form-inline my-2 my-lg-0">
-		<?= csrf_field() ?>
+        <form action="logout.php" method="POST" class="form-inline my-2 my-lg-0">
+            <?= $csrf ?>
             <button type="submit" class="btn btn-warning ml-2">
                 <i class="fas fa-sign-out-alt mr-1"></i>Logout
             </button>
@@ -132,15 +131,11 @@ $(document).ready(function () {
     </thead>
     <tbody>
 <?php
-$conn = new mysqli('localhost', 'root', '', 'belge');
-$conn->set_charset("utf8");
-
-$query = "SELECT * FROM records ORDER BY id ASC";
-$result = $conn->query($query);
+$result = $pdo->query("SELECT * FROM records ORDER BY id ASC");
 
 $index = 0;
 
-while ($row = $result->fetch_assoc()) {
+foreach ($result as $row) {
     $index++;
 
     $id = (int)$row['id'];
@@ -173,7 +168,7 @@ while ($row = $result->fetch_assoc()) {
     if ($isCancelled) {
         $cancelButtons = "
             <form action='restore_record.php' method='POST' style='display:inline-block;'>
-			<?= csrf_field() ?>
+                {$csrf}
                 <input type='hidden' name='id' value='{$id}'>
                 <button type='submit' class='btn btn-warning btn-sm'>
                     <i class='fa fa-undo'></i> Restore
@@ -198,7 +193,7 @@ while ($row = $result->fetch_assoc()) {
                         </div>
 
                         <form action='cancel_record.php' method='POST'>
-						<?= csrf_field() ?>
+                            {$csrf}
                             <div class='modal-body'>
                                 <p>You are about to cancel <strong>{$row["first_name"]} {$row["last_name"]}</strong>.</p>
                                 <div class='form-group'>
@@ -237,14 +232,14 @@ while ($row = $result->fetch_assoc()) {
         <td>
 
             <form action='view_record.php' target='_blank' method='POST' style='display:inline-block;'>
-			<?= csrf_field() ?>
+                {$csrf}
                 <button type='submit' name='id' value='{$id}' class='btn btn-info btn-sm'>
                     <i class='fa fa-folder-open'></i> View
                 </button>
             </form>
 
             <form enctype='multipart/form-data' action='upload_file.php' method='POST' style='display:inline-block;'>
-			<?= csrf_field() ?>
+                {$csrf}
                 <label class='btn btn-dark btn-sm mb-0'>
                     <i class='fa fa-upload'></i> Upload
                     <input type='file' name='file' hidden onchange='this.form.submit()'>
@@ -253,7 +248,7 @@ while ($row = $result->fetch_assoc()) {
             </form>
 
             <form action='edit_record.php' target='_blank' method='POST' style='display:inline-block;'>
-			<?= csrf_field() ?>
+                {$csrf}
                 <button type='submit' class='btn btn-success btn-sm' value='{$id}' name='id'>
                     <i class='fa fa-pen'></i> Edit
                 </button>
@@ -264,8 +259,6 @@ while ($row = $result->fetch_assoc()) {
     </tr>
     ";
 }
-
-$conn->close();
 ?>
     </tbody>
 </table>
@@ -286,7 +279,7 @@ $conn->close();
 
       <div class="modal-body">
         <form action="create_record.php" enctype="multipart/form-data" method="POST">
-		<?= csrf_field() ?>
+          <?= $csrf ?>
 
           <div class="input-group mb-3">
             <div class="input-group-prepend">
@@ -422,21 +415,17 @@ function confirmDelete() {
 
       <div class="modal-body">
         <form action="delete_record.php" method="POST">
-		<?= csrf_field() ?>
+          <?= $csrf ?>
           <div class="form-group">
             <span class="input-group-text">Record to delete</span>
             <select class="form-control" name="id">
               <?php
-              $conn = new mysqli('localhost','root','','belge');
-              $conn->set_charset("utf8");
-              $q = "SELECT id, first_name, last_name FROM records ORDER BY id ASC";
-              $r = $conn->query($q);
-              while ($rec = $r->fetch_assoc()) {
+              $r = $pdo->query("SELECT id, first_name, last_name FROM records ORDER BY id ASC");
+              foreach ($r as $rec) {
                 $rid = (int)$rec['id'];
                 $label = $rid . " - " . $rec['first_name'] . " " . $rec['last_name'];
                 echo "<option value='{$rid}'>{$label}</option>";
               }
-              $conn->close();
               ?>
             </select>
           </div>
@@ -473,7 +462,7 @@ function confirmDelete() {
 
       <div class="modal-body">
         <form action="change_password.php" method="POST">
-		<?= csrf_field() ?>
+          <?= $csrf ?>
           <div class="input-group mb-3">
             <div class="input-group-prepend">
               <span class="input-group-text">New password</span>

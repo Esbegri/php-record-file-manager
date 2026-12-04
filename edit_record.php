@@ -1,8 +1,7 @@
 <?php
 require __DIR__ . '/app/bootstrap.php';
 require_login();
-session_start();
-require_once 'unauthorized.php';
+require_post();
 
 // Expect record id from POST (dashboard sends name="id")
 if (!isset($_POST['id'])) {
@@ -16,15 +15,8 @@ if ($recordId <= 0) {
     exit;
 }
 
-// Database connection
-$conn = new mysqli('localhost', 'root', '', 'belge');
-if ($conn->connect_error) {
-    die('Database connection error.');
-}
-$conn->set_charset('utf8');
-
 // Fetch record securely
-$stmt = $conn->prepare("
+$stmt = $pdo->prepare("
     SELECT
         file_no,
         national_id,
@@ -41,20 +33,13 @@ $stmt = $conn->prepare("
     FROM records
     WHERE id = ?
 ");
-$stmt->bind_param('i', $recordId);
-$stmt->execute();
-$result = $stmt->get_result();
+$stmt->execute([$recordId]);
+$record = $stmt->fetch();
 
-if ($result->num_rows === 0) {
-    $stmt->close();
-    $conn->close();
+if (!$record) {
     header('Location: dashboard.php');
     exit;
 }
-
-$record = $result->fetch_assoc();
-$stmt->close();
-$conn->close();
 
 // Safe output (XSS protection)
 $fileNo      = htmlspecialchars($record['file_no'] ?? '', ENT_QUOTES, 'UTF-8');
@@ -106,7 +91,7 @@ else $genderFemale = 'selected';
 
         <div class="card-body">
           <form action="update_record.php" method="POST">
-		  <?= csrf_field() ?>
+            <?= csrf_field() ?>
 
             <!-- Hidden ID: which record will be updated -->
             <input type="hidden" name="id" value="<?php echo (int)$recordId; ?>">

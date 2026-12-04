@@ -1,16 +1,13 @@
 <?php
 require __DIR__ . '/app/bootstrap.php';
 require_login();
-session_start();
-
-// Prevent unauthorized access
-require_once 'unauthorized.php';
+require_post();
 
 // Read inputs safely
 $newPassword = isset($_POST['password1']) ? trim($_POST['password1']) : '';
 $confirmPassword = isset($_POST['password2']) ? trim($_POST['password2']) : '';
 
-$currentUsername = $_SESSION['user'] ?? '';
+$currentUsername = current_username();
 
 echo '<!DOCTYPE html>
 <html lang="en">
@@ -50,31 +47,23 @@ if (strlen($newPassword) < 6) {
     exit;
 }
 
-// Database connection
-$conn = new mysqli('localhost', 'root', '', 'belge');
-$conn->set_charset('utf8');
-
-if ($conn->connect_error) {
-    echo '<div class="alert alert-danger mb-4 text-center" role="alert">Database connection failed.</div>';
-    header('refresh:2; url=dashboard.php');
-    exit;
-}
-
 // Hash the password securely
 $passwordHash = password_hash($newPassword, PASSWORD_DEFAULT);
 
 // Update with prepared statement
-$stmt = $conn->prepare('UPDATE users SET password_hash = ? WHERE username = ?');
-$stmt->bind_param('ss', $passwordHash, $currentUsername);
+$stmt = $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?');
 
-if ($stmt->execute()) {
+try {
+    $ok = $stmt->execute([$passwordHash, (int)$_SESSION['user_id']]);
+} catch (PDOException $e) {
+    $ok = false;
+}
+
+if ($ok) {
     echo '<div class="alert alert-success mb-4 text-center" role="alert">Your password has been updated successfully.</div>';
 } else {
     echo '<div class="alert alert-danger mb-4 text-center" role="alert">An error occurred while updating the password.</div>';
 }
-
-$stmt->close();
-$conn->close();
 
 header('refresh:2; url=dashboard.php');
 

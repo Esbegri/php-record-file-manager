@@ -1,6 +1,7 @@
 <?php
-session_start();
-require_once 'unauthorized.php';
+require __DIR__ . '/app/bootstrap.php';
+require_login();
+require_post();
 
 // Accept record ID from POST
 $recordId = isset($_POST['id']) ? (int) $_POST['id'] : 0;
@@ -74,20 +75,8 @@ if (!move_uploaded_file($_FILES['file']['tmp_name'], $targetPath)) {
 }
 
 // DB update: mark record has_file = 1
-$conn = new mysqli('localhost', 'root', '', 'belge');
-$conn->set_charset('utf8');
-
-if ($conn->connect_error) {
-    echo '<div class="alert alert-warning text-center">File uploaded, but database connection failed.</div>';
-    header('refresh:2; url=dashboard.php');
-    exit;
-}
-
-$stmt = $conn->prepare('UPDATE records SET has_file = 1 WHERE id = ?');
-$stmt->bind_param('i', $recordId);
-$stmt->execute();
-$stmt->close();
-$conn->close();
+$stmt = $pdo->prepare('UPDATE records SET has_file = 1 WHERE id = ?');
+$stmt->execute([$recordId]);
 
 echo '<div class="alert alert-success text-center">File uploaded successfully.</div>';
 header('refresh:2; url=dashboard.php');

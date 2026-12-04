@@ -1,21 +1,18 @@
 <?php
 require __DIR__ . '/app/bootstrap.php';
 require_login();
-session_start();
-
-// Prevent unauthorized access
-require_once 'unauthorized.php';
+require_post();
 
 // Current user
-$currentUser = $_SESSION['user'] ?? 'system';
+$currentUser = current_username() ?: 'system';
 
 // Read inputs (trim + uppercase where relevant)
 $nationalId   = isset($_POST['national_id']) ? mb_strtoupper(trim($_POST['national_id'])) : '';
 $firstName    = isset($_POST['first_name']) ? mb_strtoupper(trim($_POST['first_name'])) : '';
 $lastName     = isset($_POST['last_name']) ? mb_strtoupper(trim($_POST['last_name'])) : '';
 $fileNo       = isset($_POST['file_no']) ? mb_strtoupper(trim($_POST['file_no'])) : '';
-$dateOfBirth  = $_POST['date_of_birth'] ?? null; // YYYY-MM-DD
-$dateOfDeath  = $_POST['date_of_death'] ?? null; // YYYY-MM-DD
+$dateOfBirth  = ($_POST['date_of_birth'] ?? '') ?: null; // YYYY-MM-DD
+$dateOfDeath  = ($_POST['date_of_death'] ?? '') ?: null; // YYYY-MM-DD
 $motherName   = isset($_POST['mother_name']) ? mb_strtoupper(trim($_POST['mother_name'])) : '';
 $fatherName   = isset($_POST['father_name']) ? mb_strtoupper(trim($_POST['father_name'])) : '';
 $department   = isset($_POST['department']) ? mb_strtoupper(trim($_POST['department'])) : '';
@@ -33,32 +30,18 @@ if ($fileNo === '') {
     exit;
 }
 
-// Database connection
-$conn = new mysqli('localhost', 'root', '', 'belge');
-$conn->set_charset('utf8');
-
-if ($conn->connect_error) {
-    echo '<div class="alert alert-danger text-center">Database connection failed.</div>';
-    header('refresh:2; url=dashboard.php');
-    exit;
-}
-
 // 1) Check duplicate file_no (prepared statement)
-$checkStmt = $conn->prepare('SELECT COUNT(*) AS cnt FROM records WHERE file_no = ?');
-$checkStmt->bind_param('s', $fileNo);
-$checkStmt->execute();
-$result = $checkStmt->get_result()->fetch_assoc();
-$checkStmt->close();
+$checkStmt = $pdo->prepare('SELECT COUNT(*) FROM records WHERE file_no = ?');
+$checkStmt->execute([$fileNo]);
 
-if (!empty($result) && (int)$result['cnt'] > 0) {
+if ((int)$checkStmt->fetchColumn() > 0) {
     echo '<div class="alert alert-primary text-center">A record with the same File No already exists.</div>';
-    $conn->close();
     header('refresh:2; url=dashboard.php');
     exit;
 }
 
 // 2) Insert record (prepared statement)
-$insertStmt = $conn->prepare("
+$insertStmt = $pdo->prepare("
     INSERT INTO records (
         national_id,
         first_name,
@@ -78,8 +61,7 @@ $insertStmt = $conn->prepare("
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
 ");
 
-$insertStmt->bind_param(
-    'ssssssssssssss',
+$insertParams = [
     $nationalId,
     $firstName,
     $lastName,
@@ -93,19 +75,18 @@ $insertStmt->bind_param(
     $category,
     $notes,
     $createdAt,
-    $currentUser
-);
+    $currentUser,
+];
 
-if (!$insertStmt->execute()) {
-    $insertStmt->close();
-    $conn->close();
+try {
+    $insertStmt->execute($insertParams);
+} catch (PDOException $e) {
     echo '<div class="alert alert-danger text-center">Failed to create record.</div>';
     header('refresh:2; url=dashboard.php');
     exit;
 }
 
-$recordId = $conn->insert_id;
-$insertStmt->close();
+$recordId = (int)$pdo->lastInsertId();
 
 // 3) File upload (optional)
 if (isset($_FILES['file']) && !empty($_FILES['file']['name'])) {
@@ -137,10 +118,8 @@ if (isset($_FILES['file']) && !empty($_FILES['file']['name'])) {
             if (move_uploaded_file($_FILES['file']['tmp_name'], $targetPath)) {
 
                 // Update record -> has_file = 1
-                $updateStmt = $conn->prepare('UPDATE records SET has_file = 1 WHERE id = ?');
-                $updateStmt->bind_param('i', $recordId);
-                $updateStmt->execute();
-                $updateStmt->close();
+                $updateStmt = $pdo->prepare('UPDATE records SET has_file = 1 WHERE id = ?');
+                $updateStmt->execute([$recordId]);
 
                 echo '<div class="alert alert-success text-center">Record created and file uploaded successfully.</div>';
             } else {
@@ -152,7 +131,5 @@ if (isset($_FILES['file']) && !empty($_FILES['file']['name'])) {
     echo '<div class="alert alert-success text-center">Record created successfully.</div>';
 }
 
-$conn->close();
 header('refresh:2; url=dashboard.php');
 exit;
-?>

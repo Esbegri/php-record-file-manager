@@ -1,6 +1,7 @@
 <?php
-session_start();
-require_once 'unauthorized.php';
+require __DIR__ . '/app/bootstrap.php';
+require_login();
+require_post();
 
 $recordId = isset($_POST['id']) ? (int)$_POST['id'] : 0;
 if ($recordId <= 0) {

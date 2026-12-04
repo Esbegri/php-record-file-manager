@@ -1,5 +1,6 @@
 <?php
-session_start();
+require __DIR__ . '/app/bootstrap.php';
+require_post();
 
 // Unset all session variables
 $_SESSION = [];

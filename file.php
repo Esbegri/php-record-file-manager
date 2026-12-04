@@ -1,8 +1,6 @@
 <?php
 require __DIR__ . '/app/bootstrap.php';
 require_login();
-session_start();
-require_once 'unauthorized.php';
 
 $action = $_GET['action'] ?? 'view';
 $recordId = isset($_GET['id']) ? (int)$_GET['id'] : 0;
