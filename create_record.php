@@ -7,7 +7,7 @@
 require __DIR__ . '/app/bootstrap.php';
 
 // Access Control
-require_login(); 
+require_admin();
 csrf_verify();
 
 // Data Sanitization
