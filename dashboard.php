@@ -65,14 +65,16 @@ try {
     <div class="card shadow-sm mb-4">
         <div class="card-header d-flex justify-content-between align-items-center bg-white">
             <h5 class="mb-0 text-primary">Records List</h5>
+            <?php if ($isAdmin): ?>
             <div>
                 <button class="btn btn-primary btn-sm" data-toggle="modal" data-target="#modalNewRecord">
                     <i class="fa-solid fa-plus"></i> Add New Record
                 </button>
-                <button class="btn btn-info btn-sm ml-2" data-toggle="modal" data-target="#modalSearch">
+                <a class="btn btn-info btn-sm ml-2" href="advanced_search.php">
                     <i class="fa-solid fa-magnifying-glass"></i> Advanced Search
-                </button>
+                </a>
             </div>
+            <?php endif; ?>
         </div>
         <div class="card-body">
             <div class="table-responsive">
