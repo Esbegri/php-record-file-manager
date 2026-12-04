@@ -1,4 +1,6 @@
 <?php
+require __DIR__ . '/app/bootstrap.php';
+require_login();
 session_start();
 require_once 'unauthorized.php';
 

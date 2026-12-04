@@ -1,3 +1,6 @@
+# Local config (copy config/config.example.php to config/config.php)
+config/config.php
+
 # Uploads (do not commit user files)
 storage/uploads/
 uploads/

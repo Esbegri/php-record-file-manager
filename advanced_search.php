@@ -1,4 +1,6 @@
 <?php
+require __DIR__ . '/app/bootstrap.php';
+require_login();
 session_start();
 
 if (!isset($_SESSION['user'])) {
@@ -147,6 +149,7 @@ tr.cancelled { background-color: #ffb3a7 !important; color: #111; }
   </div>
 
   <form method="GET" class="mb-3">
+  <?= csrf_field() ?>
     <div class="form-row">
       <div class="col">
         <input type="text" class="form-control" name="first_name" placeholder="First name" value="<?= htmlspecialchars($first_name) ?>">

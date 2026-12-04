@@ -39,6 +39,7 @@ $showError = isset($_GET['error']) && $_GET['error'] === '1';
       <img src="./gazilogo.png" alt="Logo" class="brandlogo">
 
       <form action="login.php" method="post" autocomplete="off" class="mt-3">
+	  <?= csrf_field() ?>
 
         <div class="form-group">
           <label for="username"><strong>Username</strong></label>

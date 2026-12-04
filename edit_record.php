@@ -1,4 +1,6 @@
 <?php
+require __DIR__ . '/app/bootstrap.php';
+require_login();
 session_start();
 require_once 'unauthorized.php';
 
@@ -104,6 +106,7 @@ else $genderFemale = 'selected';
 
         <div class="card-body">
           <form action="update_record.php" method="POST">
+		  <?= csrf_field() ?>
 
             <!-- Hidden ID: which record will be updated -->
             <input type="hidden" name="id" value="<?php echo (int)$recordId; ?>">
